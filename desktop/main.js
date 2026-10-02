@@ -5793,6 +5793,9 @@ async function createWindowOnce() {
     scheduleWallpaperEngineHostBoundsRestart(win, 'resize');
   });
   win.on('close', (event) => {
+    // A quit already passed cleanup. Blocking this close (flush, fullscreen
+    // exit, or tray hide) cancels the quit and leaves the dock process alive.
+    if (appQuitting) return;
     if (!appQuitting && win.__macFullscreen && (win.isFullScreen() || win.__macFullscreen.isTransitioning())) {
       event.preventDefault();
       if (!win.__macClosePending) {
@@ -5885,6 +5888,13 @@ async function createWindowOnce() {
     if (mainWindow === win) {
       closeOverlayWindows('main-window-closed');
       mainWindow = null;
+      // Traffic-light close destroys the window but does not quit on macOS.
+      // Tray mode hides instead of closing, so it never reaches here.
+      if (process.platform === 'darwin' && closeBehavior !== 'tray') {
+        setImmediate(() => {
+          if (!appQuitting) app.quit();
+        });
+      }
     }
   });
   win.on('enter-full-screen', () => {
@@ -6031,7 +6041,9 @@ if (!gotSingleInstanceLock) {
   });
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
+    // Do not keep the macOS dock process after the last window closes.
+    // Close-to-tray hides the window, so this does not fire for that preference.
+    app.quit();
   });
 
   app.on('before-quit', (event) => {
@@ -6104,7 +6116,10 @@ if (!gotSingleInstanceLock) {
         console.warn('[Wallpaper Engine] dispose failed:', error && error.message || error);
       });
     })();
-    const runtimeCleanup = fullDesktopAndWallpaperEngineCleanup;
+    const runtimeCleanup = Promise.all([
+      fullDesktopAndWallpaperEngineCleanup,
+      flushMainWindowFxAutosave('app-before-quit'),
+    ]);
     const timeoutCleanup = new Promise((resolve) => {
       cleanupTimeout = setTimeout(() => {
         console.warn('[Shutdown] runtime cleanup exceeded 15000ms; continuing bounded application exit.');
