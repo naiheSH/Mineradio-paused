@@ -112,9 +112,9 @@ Mineradio 由 XxHuberrr 主要设计与打造。emily 作为早期视觉底层�
 
 也感谢向 [XxHuberrr/Mineradio-paused](https://github.com/XxHuberrr/Mineradio-paused) 提交过拉取请求的各位作者。无论改动是否进入本仓库，这些审查、修复和功能提案都帮助记录了项目的后续方向：
 
-Azure12355、CY-OPSS、CyberFork、Ericent-afk、Hao610、MULIAN123、Morphex-Mo、MrChenyh、NateHu203、OLDBRO-max、ParadoxMoranis、QinLinag、RANGER-ALT823650、ShenTuZ、SpicyTripe、TTQ-88、ThySummer14、TianYa-DAO、Warm-winter、Wymshibaba、YannZhou、Yxiguan、ZhangJun-troll、Zhengyici、averatec0773、awei0428、caijingchen864-gif、daaimengermengzhu、daimoasb、gameimpact、hdward-dev、icatw、jade2-fff、kcncb、kj578155373-sys、laoshuikaixue、lidonghaofirst、lorenzozanee、luyang668899、nlqh7、nowa277、nxz1026、pythonL-oss、rzzzi、sAchNMN、sksnna、sunleo994946-source、swording-k、tao666618、tianyu0919、we1jia、xianyu-sheng、xiaoliziawa、xkitme、yyhnr114514、zhulin025、zouyonghe。
+Azure12355、CY-OPSS、CyberFork、Ericent-afk、Hao610、MULIAN123、Morphex-Mo、MrChenyh、NateHu203、OLDBRO-max、ParadoxMoranis、QinLinag、RANGER-ALT823650、ShenTuZ、SpicyTripe、TTQ-88、ThySummer14、TianYa-DAO、Warm-winter、WhatTheLuck、Wymshibaba、YannZhou、Yxiguan、ZhangJun-troll、Zhengyici、averatec0773、awei0428、caijingchen864-gif、daaimengermengzhu、daimoasb、gameimpact、hdward-dev、icatw、jade2-fff、kcncb、kj578155373-sys、laoshuikaixue、lidonghaofirst、lorenzozanee、luyang668899、nlqh7、nowa277、nxz1026、pythonL-oss、rzzzi、sAchNMN、sa2360、sksnna、sunleo994946-source、swording-k、tao666618、tianyu0919、we1jia、xianyu-sheng、xiaoliziawa、xkitme、yyhnr114514、zhulin025、zouyonghe。
 
-`naihe` 分支另从 Azure12355 的 `#485` 迁入了 Apple Silicon 的图形后端、原生全屏和未签名 arm64 DMG，并从 RANGER-ALT823650 的 `#67` 迁入了红绿灯标题栏、触控板降敏和 Cmd/Opt 热键显示。系统内存清理在 Linux 上按 YannZhou 的 `#476` 读取 `/proc/meminfo`：后台只做不需要 root 的 `sync`，清页缓存和内存整理只在手动操作时走 `pkexec`。macOS 只能释放本进程内存，不能清系统待机列表，也不调用需要授权的 `purge`。完整桌面嵌入和 Wallpaper Engine 仍只支持 Windows：上游没有可替代 WorkerW 嵌入或 Windows 版 Wallpaper Engine 宿主的 macOS / Linux 实现。
+`naihe` 分支另从 Azure12355 的 `#485` 迁入了 Apple Silicon 的图形后端、原生全屏和未签名 arm64 DMG，并从 RANGER-ALT823650 的 `#67` 迁入了红绿灯标题栏、触控板降敏和 Cmd/Opt 热键显示。节拍分析按 sa2360 的 `#487` 逐段释放整曲 PCM。Windows 安装器按 WhatTheLuck 的盘符过滤跳过云端虚拟盘、网络盘和 FAT。系统内存清理在 Linux 上按 YannZhou 的 `#476` 读取 `/proc/meminfo`：后台只做不需要 root 的 `sync`，清页缓存和内存整理只在手动操作时走 `pkexec`。macOS 只能释放本进程内存，不能清系统待机列表，也不调用需要授权的 `purge`。完整桌面嵌入和 Wallpaper Engine 仍只支持 Windows：上游没有可替代 WorkerW 嵌入或 Windows 版 Wallpaper Engine 宿主的 macOS / Linux 实现。
 
 ## 版权与授权
 

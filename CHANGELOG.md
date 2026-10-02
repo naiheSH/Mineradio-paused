@@ -10,6 +10,9 @@
 - macOS 只释放本进程内存，不调用需要授权的 purge，也不能清理系统待机列表。
 - 非 Windows 的节拍缓存目录来自 [#97](https://github.com/XxHuberrr/Mineradio-paused/pull/97)。切歌起播回退来自 [#467](https://github.com/XxHuberrr/Mineradio-paused/pull/467)。
 - 完整桌面嵌入和 Wallpaper Engine 仍然只支持 Windows。[#277](https://github.com/XxHuberrr/Mineradio-paused/pull/277) 没有可替代的桌面嵌入实现。
+- macOS 关闭窗口后退出进程，不再把 Dock 图标和本地服务留在后台。
+- 节拍分析逐段释放整曲 PCM，避免播放时同时保留四份滤波数据。来自 [#487](https://github.com/XxHuberrr/Mineradio-paused/pull/487)。
+- Windows 安装器跳过云端虚拟盘、网络盘和 FAT，只选择本机 NTFS、ReFS 或 exFAT。来自 WhatTheLuck 的安装盘过滤，不改为默认安装到 C 盘。
 
 ## v2.2.0
 
