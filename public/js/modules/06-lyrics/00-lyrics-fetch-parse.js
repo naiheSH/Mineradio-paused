@@ -195,6 +195,7 @@ async function findNeteaseLyricFallbackCandidate(song) {
       if (sourceDuration && candidateDuration && Math.abs(sourceDuration - candidateDuration) > 12000) continue;
       return sameTitleCandidate;
     }
+  }
   list = list.slice().sort(function (a, b) {
     var sa = typeof scoreSongSearchResult === 'function' ? scoreSongSearchResult(a, query, 0) : 0;
     var sb = typeof scoreSongSearchResult === 'function' ? scoreSongSearchResult(b, query, 0) : 0;
