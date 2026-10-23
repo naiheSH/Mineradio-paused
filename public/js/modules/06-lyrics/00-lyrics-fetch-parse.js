@@ -181,6 +181,20 @@ async function findNeteaseLyricFallbackCandidate(song) {
   for (var i = 0; i < list.length; i++) {
     if (typeof isSameTitleArtist === 'function' && isSameTitleArtist(song, list[i])) return list[i];
   }
+  // 跨平台歌手名经常对不上（QQ 韩文名 / 网易云中文名）。歌名相同即可命中；
+  // 两边都有时长时再要求相差不超过 12 秒，避免配到同名不同曲。
+  // 依据 48943248 的歌词翻译回退修复。
+  var sameTitleNorm = typeof simpleSearchNorm === 'function' ? simpleSearchNorm(song.name || song.title || '') : '';
+  if (sameTitleNorm) {
+    for (var t = 0; t < list.length; t++) {
+      var sameTitleCandidate = list[t];
+      var candidateTitle = sameTitleCandidate && (sameTitleCandidate.name || sameTitleCandidate.title);
+      if (typeof simpleSearchNorm !== 'function' || simpleSearchNorm(candidateTitle) !== sameTitleNorm) continue;
+      var sourceDuration = typeof playbackDurationFromSong === 'function' ? Number(playbackDurationFromSong(song)) || 0 : 0;
+      var candidateDuration = typeof playbackDurationFromSong === 'function' ? Number(playbackDurationFromSong(sameTitleCandidate)) || 0 : 0;
+      if (sourceDuration && candidateDuration && Math.abs(sourceDuration - candidateDuration) > 12000) continue;
+      return sameTitleCandidate;
+    }
   list = list.slice().sort(function (a, b) {
     var sa = typeof scoreSongSearchResult === 'function' ? scoreSongSearchResult(a, query, 0) : 0;
     var sb = typeof scoreSongSearchResult === 'function' ? scoreSongSearchResult(b, query, 0) : 0;

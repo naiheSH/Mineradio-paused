@@ -4354,16 +4354,23 @@ function normalizeNeteaseVip(profile, account, extra) {
   profile = profile || {};
   account = account || {};
   extra = extra || {};
-  const vipInfo = profile.vipInfo || profile.vipinfo || account.vipInfo || account.vipinfo || extra.vipInfo || extra.vipinfo || {};
   const vipExtra = extra.vipExtra || extra.vip_info || extra.vipInfoV2 || {};
   const vipData = vipExtra.data || vipExtra;
-  const objects = [account, profile, vipInfo, extra, vipData];
-  const vipType = firstPositiveNumberFrom(objects, [
-    'vipType', 'vip_type', 'viptype', 'musicVipType', 'music_vip_type',
-    'musicVipLevel', 'music_vip_level', 'redVipLevel', 'red_vip_level',
-    'blackVipLevel', 'black_vip_level', 'luxuryVipLevel', 'luxury_vip_level',
+  // 空的 profile.vipInfo 不能挡住 account/extra 里的会员信息。
+  // vipType 只认标准字段，避免把 musicVipLevel / redVipLevel 这类等级数字误当成 SVIP。
+  // 依据 Zhengyici 的上游 PR #249。
+  const vipInfos = [
+    profile.vipInfo, profile.vipinfo,
+    account.vipInfo, account.vipinfo,
+    extra.vipInfo, extra.vipinfo,
+    vipExtra.vipInfo, vipExtra.vipinfo,
+  ].filter(value => value && typeof value === 'object');
+  const objects = [account, profile, ...vipInfos, extra, vipData];
+  const vipType = firstPositiveNumberFrom([profile, account, ...vipInfos, vipData], [
+    'vipType', 'vip_type', 'viptype',
   ]);
-  const text = collectVipStringValues({ account, profile, vipInfo, extra, vipData }, [], 0).join(' ').toLowerCase();
+  const text = collectVipStringValues({ account, profile, vipInfos, extra, vipData }, [], 0).join(' ').toLowerCase();
+  const vipInfo = vipInfos[0] || {};
   const redplus = vipData.redplus || vipData.redPlus || vipInfo.redplus || vipInfo.redPlus || extra.redplus || extra.redPlus;
   const associator = vipData.associator || vipInfo.associator || extra.associator;
   const musicPackage = vipData.musicPackage || vipData.music_package || vipInfo.musicPackage || vipInfo.music_package || extra.musicPackage || extra.music_package;

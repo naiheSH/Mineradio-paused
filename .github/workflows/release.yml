@@ -212,7 +212,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.platforms }}" = "macos" ]; then
             find artifacts -type f \( -name '*.dmg' -o -name 'SHA256SUMS-macos.txt' \) -exec cp {} release/ \;
             test -n "$(find release -name '*.dmg' -print -quit)"
-            gh release download v2.3.0 --repo "${GITHUB_REPOSITORY}" --pattern 'Mineradio-2.3.0-Setup.exe*' --pattern 'Mineradio-2.3.0-linux-*' --pattern 'SHA256SUMS-windows.txt' --pattern 'SHA256SUMS-linux.txt' --dir release --clobber
+            gh release download v2.3.1 --repo "${GITHUB_REPOSITORY}" --pattern 'Mineradio-2.3.1-Setup.exe*' --pattern 'Mineradio-2.3.1-linux-*' --pattern 'SHA256SUMS-windows.txt' --pattern 'SHA256SUMS-linux.txt' --dir release --clobber
           else
             find artifacts -type f \( -name '*.exe' -o -name '*.blockmap' -o -name '*.dmg' -o -name '*.AppImage' -o -name 'SHA256SUMS-*.txt' \) -exec cp {} release/ \;
           fi
@@ -224,7 +224,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: false
-          tag_name: v2.3.0
+          tag_name: v2.3.1
           target_commitish: naihe
           prerelease: true
           fail_on_unmatched_files: true

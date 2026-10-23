@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+.venv/
 
 # Build output
 dist/
@@ -21,6 +22,12 @@ win-unpacked/
 .kugou-cookie
 .kugou-vip-evidence.json
 .qishui-cookie
+playurl/*/cookie
+playurl/*/cookie.*
+playurl/*/cookies.txt
+playurl/*/credentials
+playurl/*/token
+playurl/*/token.*
 .qishui-token
 .qishui-oauth.json
 .qishui-qr-identity.json
@@ -52,6 +59,11 @@ backups/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Generated caches
+__pycache__/
+*.py[cod]
+Mineradio/native-helper-temp/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

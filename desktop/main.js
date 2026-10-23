@@ -4967,7 +4967,9 @@ ipcMain.handle('mineradio-desktop-lyrics-set-hot-bounds', async (_event, bounds)
 ipcMain.handle('mineradio-desktop-lyrics-set-lock-state', async (_event, locked) => {
   try {
     desktopLyricsState = { ...desktopLyricsState, clickThrough: !!locked };
-    if (desktopLyricsState.clickThrough !== false) desktopLyricsPointerCapture = false;
+    // 解锁也要重新放开鼠标捕获，否则窗口仍穿透，表现为解锁后拖不动。
+    // 依据 48943248 的桌面歌词解锁修复。
+    desktopLyricsPointerCapture = desktopLyricsState.clickThrough === false;
     applyDesktopLyricsMouseBehavior();
     broadcastDesktopLyricsLockState();
     return { ok: true, locked: desktopLyricsState.clickThrough !== false };

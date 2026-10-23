@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.3.1
+
+- 网易云普通 VIP 不再被等级数字误标成 SVIP。空的 profile 会员信息也不会挡住账号上的标准 vipType。来自 [#249](https://github.com/XxHuberrr/Mineradio-paused/pull/249)。
+- macOS 在本机安装官方汽水 2.9.1 时，使用签名请求获取完整音源；未安装、非 macOS 或签名失败时保持原路径。来自 [#492](https://github.com/XxHuberrr/Mineradio-paused/pull/492)。
+- 歌词翻译在歌手名不一致时按歌名和 12 秒时长差回退。桌面歌词解锁时重新放开鼠标捕获，避免解锁后仍穿透、拖不动。
+
 ## v2.3.0
 
 - 补齐 GitHub CI 与草稿发布流程。发布说明只读取本文件对应版本，不再用提交记录自动生成。思路来自 [#473](https://github.com/XxHuberrr/Mineradio-paused/pull/473) 和 [#404](https://github.com/XxHuberrr/Mineradio-paused/pull/404)，没有整包合入。
