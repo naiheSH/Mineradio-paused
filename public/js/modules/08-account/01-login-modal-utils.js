@@ -52,6 +52,34 @@ function closeGsapModal(mask, afterClose) {
     finish();
   }
 }
+// Electron does not implement window.prompt. Use native modal focus, Escape
+// and form submission so Enter can also confirm IME composition normally.
+function requestMineradioText(title, value, readOnly) {
+  var dialog = document.getElementById('text-prompt');
+  if (dialog.open || dialog.onclose) return Promise.resolve(null);
+  var input = dialog.querySelector('input');
+  dialog.querySelector('h2').textContent = title;
+  dialog.querySelector('[type=button]').hidden = !!readOnly;
+  dialog.querySelector('[type=submit]').textContent = readOnly ? '关闭' : '确定';
+  input.readOnly = !!readOnly;
+  if (readOnly) input.removeAttribute('maxlength');
+  else input.maxLength = 80;
+  input.value = value;
+  dialog.returnValue = '';
+  dialog.showModal();
+  dialog.classList.add('show');
+  input.focus();
+  input.select();
+  return new Promise(function (resolve) {
+    dialog.onclose = function () {
+      var result = dialog.returnValue === 'accept' ? input.value.trim() : null;
+      dialog.classList.remove('show');
+      dialog.onclose = null;
+      input.value = '';
+      resolve(result || null);
+    };
+  });
+}
 function bindModalBackdropClose() {
   [
     ['track-detail-modal', closeTrackDetailModal],

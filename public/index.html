@@ -1760,6 +1760,21 @@
       </div>
     </div>
 
+    <dialog id="text-prompt" class="modal-mask" aria-labelledby="text-prompt-title"
+      onkeydown="event.stopPropagation()">
+      <form class="modal" method="dialog">
+        <h2 id="text-prompt-title"></h2>
+        <div class="collect-create">
+          <input type="text" aria-labelledby="text-prompt-title" autocomplete="off" autofocus
+            required pattern=".*\S.*" title="请输入歌单名称">
+        </div>
+        <div class="btn-row">
+          <button class="modal-btn" type="button" onclick="this.closest('dialog').close()">取消</button>
+          <button class="modal-btn primary" type="submit" value="accept">确定</button>
+        </div>
+      </form>
+    </dialog>
+
     <div id="local-beat-modal" class="modal-mask">
       <div class="modal local-beat-modal">
         <h2>本地节奏分析</h2>
@@ -1822,7 +1837,7 @@
             <div>
               <div class="update-kicker">MINERADIO</div>
               <div id="update-modal-title" class="update-title">New release</div>
-              <div id="update-modal-version" class="update-version">v2.3.1</div>
+              <div id="update-modal-version" class="update-version">v2.3.2</div>
             </div>
           </div>
           <div class="update-hero">

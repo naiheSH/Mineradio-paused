@@ -90,10 +90,10 @@ async function createBuiltInPlaylist(name, initialTrack) {
   return result.playlist;
 }
 
-function promptCreateBuiltInPlaylist() {
-  var name = window.prompt('新建 Mineradio 内置歌单', '我的歌单');
+async function promptCreateBuiltInPlaylist() {
+  var name = await requestMineradioText('新建 Mineradio 内置歌单', '我的歌单');
   if (name == null) return;
-  createBuiltInPlaylist(name).catch(function (error) {
+  return createBuiltInPlaylist(name).catch(function (error) {
     console.warn('[BuiltInPlaylistCreate]', error);
     if (typeof showToast === 'function') showToast('创建内置歌单失败');
   });
@@ -131,9 +131,16 @@ async function removeTrackFromBuiltInPlaylist(id, index) {
 }
 
 async function renameBuiltInPlaylist(id, currentName) {
-  var name = window.prompt('重命名内置歌单', String(currentName || ''));
+  var name = await requestMineradioText('重命名内置歌单', String(currentName || ''));
   if (name == null || !String(name).trim()) return false;
-  var result = await window.desktopWindow.renameBuiltInPlaylist(String(id || ''), String(name).trim());
+  var result;
+  try {
+    result = await window.desktopWindow.renameBuiltInPlaylist(String(id || ''), String(name).trim());
+  } catch (error) {
+    console.warn('[BuiltInPlaylistRename]', error);
+    if (typeof showToast === 'function') showToast('重命名失败');
+    return false;
+  }
   if (!result || result.ok !== true) {
     if (typeof showToast === 'function') showToast(builtInPlaylistErrorMessage(result, '重命名失败'));
     return false;

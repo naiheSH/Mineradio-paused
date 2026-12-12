@@ -22,7 +22,8 @@ function writeProject(root, name, manifest, files) {
 }
 
 async function main() {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mineradio-we-'));
+  const tempBase = await fs.promises.realpath(os.tmpdir());
+  const temp = await fs.promises.realpath(fs.mkdtempSync(path.join(tempBase, 'mineradio-we-')));
   const libraryRoot = path.join(temp, 'library');
   const userData = path.join(temp, 'user-data');
   fs.mkdirSync(libraryRoot, { recursive: true });
@@ -192,7 +193,7 @@ async function main() {
   } finally {
     instance.dispose();
     const resolved = path.resolve(temp);
-    if (resolved.startsWith(path.resolve(os.tmpdir()) + path.sep)) fs.rmSync(resolved, { recursive: true, force: true });
+    if (resolved.startsWith(path.resolve(tempBase) + path.sep)) fs.rmSync(resolved, { recursive: true, force: true });
   }
 }
 

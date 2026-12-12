@@ -1,7 +1,7 @@
-# Draft release. Adapted from the release job in PR #404, without its other
-# 15 workflows. Windows is the official installer. macOS arm64 is an unsigned
-# DMG. Linux is an unsigned AppImage. Nothing here points at a fork release
-# or rewrites the pause notice.
+# Prerelease workflow adapted from upstream PR #404.
+# A macOS-only rerun replaces the DMG and its checksum on an existing release.
+
+name: Release
 
 on:
   push:
@@ -28,19 +28,21 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
-      - name: Tag must match package.json
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Validate version and handwritten notes
+        id: version
         run: |
           set -eu
-          tag="${GITHUB_REF_NAME}"
-          version="v$(node -p "require('./package.json').version")"
-          if [ "$tag" != "$version" ]; then
-            echo "::error::Tag $tag does not match package.json version $version"
+          tag="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $tag"
             exit 1
           fi
-          echo "Version validated: $version"
+          node scripts/extract-release-notes.js "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   test:
     needs: validate
@@ -136,7 +138,7 @@ jobs:
             echo "::error::No DMG found in dist/"
             exit 1
           fi
-          shasum -a 256 "${files[@]}" > dist/SHA256SUMS-macos.txt
+          (cd dist && shasum -a 256 *.dmg > SHA256SUMS-macos.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: macos-arm64
@@ -182,7 +184,7 @@ jobs:
             echo "::error::No AppImage found in dist/"
             exit 1
           fi
-          sha256sum "${files[@]}" > dist/SHA256SUMS-linux.txt
+          (cd dist && sha256sum *.AppImage > SHA256SUMS-linux.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: linux-appimage
@@ -192,40 +194,50 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish:
-    needs: [build-windows, build-macos, build-linux]
-    if: always() && needs.build-macos.result == 'success' && (needs.build-windows.result == 'success' || needs.build-windows.result == 'skipped') && (needs.build-linux.result == 'success' || needs.build-linux.result == 'skipped')
+    needs: [validate, build-windows, build-macos, build-linux]
+    if: >-
+      ${{ !cancelled() && needs.validate.result == 'success' && needs.build-macos.result == 'success' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.platforms == 'macos') ||
+       (needs.build-windows.result == 'success' && needs.build-linux.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
+    env:
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: Collect release files and handwritten notes
+      - name: Replace only the macOS assets on the existing release
+        if: github.event_name == 'workflow_dispatch' && inputs.platforms == 'macos'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          cd artifacts/macos-arm64
+          sha256sum -c SHA256SUMS-macos.txt
+          gh release upload "$RELEASE_TAG" *.dmg SHA256SUMS-macos.txt --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Collect release files and handwritten notes
+        if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all'
+        run: |
+          set -eu
           mkdir -p release
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.platforms }}" = "macos" ]; then
-            find artifacts -type f \( -name '*.dmg' -o -name 'SHA256SUMS-macos.txt' \) -exec cp {} release/ \;
-            test -n "$(find release -name '*.dmg' -print -quit)"
-            gh release download v2.3.1 --repo "${GITHUB_REPOSITORY}" --pattern 'Mineradio-2.3.1-Setup.exe*' --pattern 'Mineradio-2.3.1-linux-*' --pattern 'SHA256SUMS-windows.txt' --pattern 'SHA256SUMS-linux.txt' --dir release --clobber
-          else
-            find artifacts -type f \( -name '*.exe' -o -name '*.blockmap' -o -name '*.dmg' -o -name '*.AppImage' -o -name 'SHA256SUMS-*.txt' \) -exec cp {} release/ \;
-          fi
-          version="$(node -p "require('./package.json').version")"
-          node scripts/extract-release-notes.js "v${version}"
+          cp artifacts/windows-installer/*.exe artifacts/macos-arm64/*.dmg artifacts/linux-appimage/*.AppImage release/
+          cp artifacts/*/SHA256SUMS-*.txt release/
+          find artifacts/windows-installer -name '*.blockmap' -exec cp {} release/ \;
+          (cd release && sha256sum -c SHA256SUMS-{windows,macos,linux}.txt)
+          node scripts/extract-release-notes.js "$RELEASE_TAG"
           test -s release-notes.md
           grep -q '## 更新日志' release-notes.md
       - name: Update prerelease
+        if: github.event_name != 'workflow_dispatch' || inputs.platforms == 'all'
         uses: softprops/action-gh-release@v2
         with:
           draft: false
-          tag_name: v2.3.1
-          target_commitish: naihe
+          tag_name: ${{ needs.validate.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           prerelease: true
           fail_on_unmatched_files: true
           files: release/*

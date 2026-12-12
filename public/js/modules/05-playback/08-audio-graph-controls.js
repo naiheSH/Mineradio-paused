@@ -3,6 +3,9 @@ function audioGraphHealthy() {
   return !!(audio && audioReady && audioCtx && audioCtx.state !== 'closed' && source && audioSourceMedia === audio && analyser && beatAnalyser && (gainNode || analysisSinkNode));
 }
 function disconnectAudioGraphNodes(keepSource) {
+  // During a handoff audio already points at the *incoming* deck.
+  var outgoing = audioSourceMedia && audioSourceMedia.__mineradioPreparedAudioGraph;
+  if (outgoing && outgoing.source === source) outgoing.invalidated = true;
   [source, analyser, beatAnalyser, gainNode, analysisSinkNode].forEach(function (node) {
     if (!node) return;
     try { node.disconnect(); } catch (e) { }
@@ -74,8 +77,14 @@ function resetPlaybackAudioGraphForSourceSwitch(reason) {
   var previousSourceMedia = audioSourceMedia;
   var sourceUsesCapture = !!(source && source.__mineradioUsesCapture);
   var mediaElementChanged = !!(source && previousSourceMedia && previousSourceMedia !== audio);
+  // #464: claimCuefieldPreparedAudioForPlayback sets adopted before this
+  // function runs. Only take a live graph on a new deck's first handoff.
   var canAdoptPrepared = !!(
-    preparedGraph
+    reason === 'album-gapless-handoff'
+    && previousSourceMedia !== audio
+    && preparedGraph
+    && !preparedGraph.invalidated
+    && preparedGraph.source !== source
     && preparedGraph.context
     && preparedGraph.context.state !== 'closed'
     && preparedGraph.source
@@ -92,15 +101,7 @@ function resetPlaybackAudioGraphForSourceSwitch(reason) {
     return;
   }
   disconnectAudioGraphNodes(!sourceUsesCapture && !mediaElementChanged);
-  if (
-    preparedGraph
-    && preparedGraph.context
-    && preparedGraph.context.state !== 'closed'
-    && preparedGraph.source
-    && preparedGraph.analyser
-    && preparedGraph.beatAnalyser
-    && preparedGraph.gainNode
-  ) {
+  if (canAdoptPrepared) {
     audioCtx = preparedGraph.context;
     source = preparedGraph.source;
     analyser = preparedGraph.analyser;

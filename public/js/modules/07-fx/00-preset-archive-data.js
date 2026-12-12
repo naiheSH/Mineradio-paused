@@ -1073,12 +1073,11 @@ async function copyUserFxArchiveShareCode(index) {
   }
   try {
     var code = await encodeUserFxArchiveShareCode(slot);
-    var copied = await writeUserFxArchiveClipboard(code);
+    var copied = await writeUserFxArchiveClipboard(code).catch(function () { return false; });
     if (copied) {
       showToast(code.length > 12000 ? '完整短码已复制，配置较长' : '用户存档短码已复制');
     } else {
-      window.prompt('复制这段 MR2 短代码', code);
-      showToast('已打开完整短码');
+      await requestMineradioText('请手动复制 MR2 短码', code, true);
     }
   } catch (e) {
     showToast('短码生成失败');

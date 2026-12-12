@@ -9,7 +9,9 @@ var splashDust = [];
 var splashStreaks = [];
 var splashShards = [];
 var splashPixelRatio = 1;
-var splashStartedAt = performance.now();
+var splashStartedAt = 0;
+var splashLastDrawAt = 0;
+var splashResizeHandler = null;
 var splashSoundPlayed = false;
 var splashAudioCtx = null;
 var splashSoundFallbackArmed = false;
@@ -54,7 +56,7 @@ function initMineradioSplashWebgl(canvas) {
   var gl = null;
   try {
     gl = canvas.getContext('webgl', {
-      alpha: true,
+      alpha: false,
       antialias: false,
       depth: false,
       stencil: false,
@@ -236,6 +238,7 @@ function drawMineradioSplashWebgl(elapsed) {
 }
 
 (function initMineradioSplashCanvas() {
+  if (startupFastSkipPreference) return;
   splashCanvas = document.getElementById('splash-canvas');
   if (!splashCanvas) return;
   if (!reduceSplashMotion && initMineradioSplashWebgl(splashCanvas)) {
@@ -244,13 +247,14 @@ function drawMineradioSplashWebgl(elapsed) {
     splashCtx = splashCanvas.getContext('2d');
   }
   function resize() {
-    splashPixelRatio = Math.min(1.6, Math.max(1, window.devicePixelRatio || 1));
-    splashW = window.innerWidth;
-    splashH = window.innerHeight;
+    splashW = Math.max(1, window.innerWidth);
+    splashH = Math.max(1, window.innerHeight);
+    // Only the procedural background is downsampled. Text stays at native resolution.
+    splashPixelRatio = Math.min(window.devicePixelRatio || 1, 1.25, Math.sqrt(1440000 / (splashW * splashH)));
     splashCanvas.width = Math.max(1, Math.floor(splashW * splashPixelRatio));
     splashCanvas.height = Math.max(1, Math.floor(splashH * splashPixelRatio));
     if (splashCtx) splashCtx.setTransform(splashPixelRatio, 0, 0, splashPixelRatio, 0, 0);
-    if (splashGl) splashGl.viewport(0, 0, splashCanvas.width, splashCanvas.height);
+    if (splashGl) return;
     splashDust = [];
     splashStreaks = [];
     splashShards = [];
@@ -302,14 +306,36 @@ function drawMineradioSplashWebgl(elapsed) {
     }
   }
   resize();
+  splashResizeHandler = resize;
   window.addEventListener('resize', resize);
-  drawMineradioSplash();
+  if (splashGl) drawMineradioSplashWebgl(0);
 })();
+
+function releaseSplashCanvas() {
+  splashAnimating = false;
+  if (splashResizeHandler) window.removeEventListener('resize', splashResizeHandler);
+  splashResizeHandler = null;
+  if (splashGl) {
+    splashGl.useProgram(null);
+    splashGl.deleteBuffer(splashGlBuffer);
+    splashGl.deleteProgram(splashGlProgram);
+  }
+  if (splashCanvas) splashCanvas.width = splashCanvas.height = 1;
+  splashGl = splashGlBuffer = splashGlProgram = splashGlUniforms = null;
+  splashCanvas = splashCtx = null;
+  splashDust = [];
+  splashStreaks = [];
+  splashShards = [];
+}
 
 function drawMineradioSplash() {
   if (!splashAnimating || (!splashCtx && !splashGl)) return;
   requestAnimationFrame(drawMineradioSplash);
-  var elapsed = splashTimelineElapsed((performance.now() - splashStartedAt) / 1000);
+  var now = performance.now();
+  var elapsed = splashTimelineElapsed((now - splashStartedAt) / 1000);
+  // After the intro settles, keep the ambient motion at 30 fps while waiting for a click.
+  if (elapsed > 5.6 && now - splashLastDrawAt < 1000 / 30 - 1) return;
+  splashLastDrawAt = now;
   if (splashGl && splashGlProgram) {
     drawMineradioSplashWebgl(elapsed);
     return;
@@ -610,7 +636,7 @@ function dismissSplash(opts) {
   if (instant) {
     s.classList.add('hide');
     s.style.display = 'none';
-    splashAnimating = false;
+    releaseSplashCanvas();
     document.body.classList.remove('splash-active');
     document.body.classList.remove('splash-revealing');
     revealIdleParticles(0, 520);
@@ -635,7 +661,7 @@ function dismissSplash(opts) {
 
   setTimeout(function () {
     s.classList.add('hide');
-    splashAnimating = false;
+    releaseSplashCanvas();
     document.body.classList.remove('splash-active');
     document.body.classList.remove('splash-revealing');
     if (s && s.parentNode) s.style.display = 'none';
@@ -663,10 +689,9 @@ document.addEventListener('DOMContentLoaded', function () {
     dismissSplash({ instant: true });
     return;
   }
-  armSplashSoundFallback();
   prewarmHomeWallpaperPreview();
   function requestSplashEnter() {
-    playMineradioIntroSound();
+    if (splashStartedAt || reduceSplashMotion) playMineradioIntroSound();
     if (splashReadyToEnter) dismissSplash();
   }
   s.addEventListener('click', requestSplashEnter);
@@ -678,10 +703,24 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
   if (reduceSplashMotion) {
+    s.classList.add('intro-started');
     s.classList.add('reduce-motion');
     splashTimer = setTimeout(markSplashReadyToEnter, 650);
     return;
   }
-  playMineradioIntroSound();
   splashTimer = setTimeout(markSplashReadyToEnter, 1500);
+  // A first draw compiles visible Three.js materials synchronously. Warm once
+  // before starting the timeline, never in the middle of the wordmark.
+  requestAnimationFrame(function () {
+    if (!splashAnimating || s.classList.contains('exiting')) return;
+    try { renderer.render(scene, camera); } catch (e) { console.warn('Scene warmup failed', e); }
+    requestAnimationFrame(function () {
+      if (!splashAnimating || s.classList.contains('exiting')) return;
+      armSplashSoundFallback();
+      playMineradioIntroSound();
+      splashStartedAt = performance.now();
+      s.classList.add('intro-started');
+      drawMineradioSplash();
+    });
+  });
 });

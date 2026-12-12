@@ -1,5 +1,9 @@
 # Mineradio
 
+> **naihe 社区维护分支 · [v2.3.2 预发布版](https://github.com/naiheSH/Mineradio-paused/releases/tag/v2.3.2)**
+>
+> 查看[本分支更新日志](./CHANGELOG.md)和[已发布的社区版本](https://github.com/naiheSH/Mineradio-paused/releases)。下方停更声明和 2.2.0 下载说明属于原项目。
+
 > **项目状态：长期停更**
 >
 > 目前因个人原因，Mineradio 项目处于长期停更状态。感兴趣的个人玩家可随意使用本项目进行创作，也可以自行修改和修复 bug。希望各位玩得开心，也希望世界和平，享受我们的音乐。

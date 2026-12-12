@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.3.2
+
+- 优化高分屏上的启动动画。主场景预热后再同步播放片头和音乐，等待点击时降低背景绘制频率，开启秒启动时跳过片头画布初始化。
+- 修复 Cuefield 自动混音交接后再切歌可能无声的问题，覆盖在线和本地曲目。参考 [#464](https://github.com/XxHuberrr/Mineradio-paused/issues/464) 和 [ShaoZhige 的修复](https://github.com/ShaoZhige/Mineradio-paused/commit/495ec140d059add5cc3b3f408eae17c7b6402888)。
+- 新建和重命名内置歌单改用应用内输入框。复制视觉存档短码失败时，可选中完整短码手动复制。参考 [#480](https://github.com/XxHuberrr/Mineradio-paused/issues/480) 和 [zheyuanhu2-sketch 的修复](https://github.com/zheyuanhu2-sketch/Mineradio-paused/commit/30db56faa9e415b6da9245d3e8eec494c65a9c4c)。
+- Windows 使用 Wallpaper Engine 原生背景时，保持可见窗口的歌词和视觉绘制，最小化后恢复节流。来自 [#493](https://github.com/XxHuberrr/Mineradio-paused/pull/493)。
+- 进入沉浸模式时保留已隐藏歌词的选择。来自 [lintongzhishayun 的修复](https://github.com/lintongzhishayun/Mineradio-paused/commit/531702523a8b0537fc7712d77342661fe9c58363)。
+- 修正英文歌词中单词内部的字母 i 被判为独立代词的问题，保留中文代词匹配。来自 [#496](https://github.com/XxHuberrr/Mineradio-paused/pull/496)。
+- 更新 Electron、网易云接口、本地音频标签解析与相关依赖。修复 macOS 快速检查的临时目录路径误报，参考 [swording-k 的修复](https://github.com/swording-k/Mineradio/commit/d630dccb5218af10fb0b78d0163062a021752ca0)。
+
 ## v2.3.1
 
 - 网易云普通 VIP 不再被等级数字误标成 SVIP。空的 profile 会员信息也不会挡住账号上的标准 vipType。来自 [#249](https://github.com/XxHuberrr/Mineradio-paused/pull/249)。

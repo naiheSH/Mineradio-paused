@@ -76,7 +76,7 @@ function makeNode(context, kind) {
     connections: [],
     disconnectCount: 0,
     connect(target) { this.connections.push(target); },
-    disconnect() { this.disconnectCount += 1; },
+    disconnect() { this.connections.length = 0; this.disconnectCount += 1; },
   };
 }
 
@@ -153,6 +153,13 @@ function makeHarness(options = {}) {
       const node = makeNode(audioContext, 'analyser');
       node.getByteTimeDomainData = (target) => target.fill(128);
       node.getByteFrequencyData = (target) => target.fill(0);
+      return node;
+    },
+    createBiquadFilter() {
+      const node = makeNode(audioContext, 'filter');
+      node.frequency = {};
+      node.Q = {};
+      node.gain = {};
       return node;
     },
     createGain() {
@@ -247,6 +254,42 @@ function makeHarness(options = {}) {
   }
 
   return { context, audio, calls, runNextTimer };
+}
+
+function testCuefieldHandoffThenSwitch(reason) {
+  const { context, calls } = makeHarness({ allowReplacement: true });
+  const integration = fs.readFileSync(path.join(path.dirname(modulePath), '18-cuefield-automix-integration.js'), 'utf8');
+  context.cancelCuefieldMediaFade = () => {};
+  for (const name of ['cuefieldCreatePreparedAudioGraph', 'claimCuefieldPreparedAudioForPlayback']) {
+    vm.runInContext(extractFunction(integration, name), context);
+  }
+  assert.equal(context.initAudio(), true);
+  function handoff() {
+    const incoming = new context.Audio();
+    context.cuefieldAutoMixPreparedAudio = incoming;
+    const graph = context.cuefieldCreatePreparedAudioGraph(incoming);
+    assert.ok(graph);
+    context.audio = incoming;
+    context.claimCuefieldPreparedAudioForPlayback(incoming);
+    context.resetPlaybackAudioGraphForSourceSwitch('album-gapless-handoff');
+    assert.equal(context.source, graph.source);
+    assert.equal(context.gainNode, graph.gainNode);
+    assert.equal(context.audioGraphHealthy(), true);
+    assert.ok(graph.gainNode.connections.includes(context.audioCtx.destination));
+    return graph;
+  }
+
+  const first = handoff();
+  const second = handoff();
+  assert.equal(first.gainNode.connections.length, 0);
+  assert.equal(calls.replace, 0);
+  context.resetPlaybackAudioGraphForSourceSwitch(reason);
+  assert.equal(context.initAudio(), true);
+  assert.notEqual(context.source, second.source, 'should never reuse disconnected nodes');
+  assert.equal(second.gainNode.connections.length, 0);
+  assert.ok(context.gainNode.connections.includes(context.audioCtx.destination));
+  assert.equal(context.audioGraphHealthy(), true);
+  assert.equal(calls.replace, 1);
 }
 
 function testCaptureTrackSwitchCreatesFreshAudioLifetime() {
@@ -390,6 +433,8 @@ function testForcedCaptureWaitsForMediaReadyState() {
   assert.equal(audio.__mineradioQueueItemKey, 'queue-alpha');
 }
 
+testCuefieldHandoffThenSwitch('track-switch');
+testCuefieldHandoffThenSwitch('local-track-switch');
 testCaptureTrackSwitchCreatesFreshAudioLifetime();
 testFrozenClockDoesNotTriggerCaptureRebuild();
 testTwoAdvancingSilentSamplesTriggerCaptureRebuild();

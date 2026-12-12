@@ -10,9 +10,6 @@ scheduleUiWarmTask(function () {
   updateControlGlassDisplacementMap();
   updateSearchBoxGlassDisplacementMap();
   updateSearchPillGlassDisplacementMap();
-  try {
-    if (renderer && renderer.compile && scene && camera) renderer.compile(scene, camera);
-  } catch (e) { }
 }, 900);
 applyUserCapsuleAutoHideState();
 applyFxFabAutoHideState();
